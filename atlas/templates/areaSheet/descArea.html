@@ -1,6 +1,33 @@
 {% block descArea %}
-    <div class="card container info_card">
+    <div class="card container info_card area_presentation">
         <h5 class="mb-3">{{ _('general_presentation') }}</h5>
-        {{ areaInfos.description | safe }}
+        <div class="area_presentation_body">
+            {% if areaPresentation and areaPresentation.image %}
+                <figure class="area_presentation_image">
+                    <img src="{{ areaPresentation.image.url }}"
+                         alt="{{ areaPresentation.image.alt or areaInfos.areaName }}"
+                         loading="lazy" class="img-fluid rounded">
+                    {% if areaPresentation.image.credit %}
+                        <figcaption class="small text-muted">{{ areaPresentation.image.credit }}</figcaption>
+                    {% endif %}
+                </figure>
+            {% endif %}
+            <div class="area_presentation_text">
+                {% if areaInfos.description %}
+                    {{ areaInfos.description | safe }}
+                {% endif %}
+                {% if areaPresentation and areaPresentation.links %}
+                    <ul class="area_presentation_links list-unstyled mt-3 mb-0">
+                        {% for link in areaPresentation.links %}
+                            <li>
+                                <a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">
+                                    <i class="fas fa-external-link-alt"></i> {{ link.label }}
+                                </a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+        </div>
     </div>
 {% endblock %}

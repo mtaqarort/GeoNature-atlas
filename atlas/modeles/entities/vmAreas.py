@@ -1,6 +1,7 @@
 # coding: utf-8
 from geoalchemy2.types import Geometry
 from sqlalchemy import String, Text, ForeignKey
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.orm import relationship
 from atlas.env import db
@@ -30,6 +31,23 @@ class VmAreas(db.Model):
     area_geojson: Mapped[str] = mapped_column(Text)
     description: Mapped[str] = mapped_column(Text)
     type: Mapped["VmBibAreasTypes"] = relationship("VmBibAreasTypes", back_populates="areas")
+
+
+class VmAreaPresentation(db.Model):
+    """Image principale et liens du bloc de présentation d'une fiche zonage.
+
+    Alimentée depuis ref_geo.l_areas.additional_data -> 'atlas'
+    (voir data/atlas/19.vm_area_presentation.sql).
+    """
+
+    __tablename__ = "vm_area_presentation"
+    __table_args__ = {"schema": "atlas"}
+
+    id_area: Mapped[int] = mapped_column(primary_key=True)
+    image_url: Mapped[str] = mapped_column(Text, nullable=True)
+    image_alt: Mapped[str] = mapped_column(Text, nullable=True)
+    image_credit: Mapped[str] = mapped_column(Text, nullable=True)
+    links: Mapped[list] = mapped_column(JSONB, nullable=True)
 
 
 class VmCorAreas(db.Model):

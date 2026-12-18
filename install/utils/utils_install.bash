@@ -413,6 +413,7 @@ function createAtlasSchemaEntities() {
         "16.territory_stats.sql"
         "17.grant.sql"
         "18.refresh_materialized_view_data.sql"
+        "19.vm_area_presentation.sql"
     )
     local script=""
     local msg=""

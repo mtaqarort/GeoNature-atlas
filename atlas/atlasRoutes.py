@@ -305,6 +305,7 @@ def _make_groupes_statuts(statuts):
 @main.route("/area/<int:id_area>", methods=["GET", "POST"])
 def area(id_area):
     area = vmAreasRepository.getAreaFromIdArea(id_area)
+    area_presentation = vmAreasRepository.getAreaPresentation(id_area)
     stats_area = vmAreasRepository.getStatsByArea(id_area)
     listTaxons = vmTaxonsRepository.getListTaxon(id_area=id_area, params=MultiDict({"page": 0}))
     group2_inpn = vmTaxonsRepository.get_group_inpn("group2_inpn", id_area)
@@ -312,6 +313,7 @@ def area(id_area):
         "templates/areaSheet/_main.html",
         stats_area=stats_area,
         areaInfos=area,
+        areaPresentation=area_presentation,
         id_area=id_area,
         listTaxons=listTaxons,
         group2_inpn=group2_inpn,

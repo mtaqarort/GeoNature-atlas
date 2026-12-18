@@ -48,6 +48,7 @@ $function$
         REFRESH MATERIALIZED VIEW CONCURRENTLY atlas.vm_area_stats_by_taxonomy_group;
         REFRESH MATERIALIZED VIEW CONCURRENTLY atlas.vm_area_stats_by_organism;
         REFRESH MATERIALIZED VIEW CONCURRENTLY atlas.vm_cor_sensitivity_area_type;
+        REFRESH MATERIALIZED VIEW CONCURRENTLY atlas.vm_area_presentation;
     END
 $function$ ;
 
@@ -60,5 +61,16 @@ $function$
     BEGIN
         REFRESH MATERIALIZED VIEW CONCURRENTLY atlas.vm_cor_taxon_attribut;
         REFRESH MATERIALIZED VIEW CONCURRENTLY atlas.vm_medias;
+    END
+$function$ ;
+
+-- Rafraîchit uniquement le bloc de présentation des fiches zonage (image, liens)
+CREATE OR REPLACE FUNCTION atlas.refresh_materialized_view_area_presentation()
+    RETURNS VOID
+    LANGUAGE plpgsql
+AS
+$function$
+    BEGIN
+        REFRESH MATERIALIZED VIEW CONCURRENTLY atlas.vm_area_presentation;
     END
 $function$ ;

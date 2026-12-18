@@ -1,12 +1,14 @@
 # -*- coding:utf-8 -*-
 
 import ast
+import logging
 
 from sqlalchemy import distinct, select
 from sqlalchemy.sql.expression import func, and_
 from sqlalchemy.dialects.postgresql import array
 
-from flask import current_app
+from flask import current_app, url_for
+from sqlalchemy.exc import ProgrammingError
 from werkzeug.exceptions import NotFound
 from atlas.modeles.entities.vmAreas import (
     VmAreas,
@@ -15,10 +17,13 @@ from atlas.modeles.entities.vmAreas import (
     VmAreaStatTaxonomyGroup,
     VmAreaStats,
     VmAreasWithObs,
+    VmAreaPresentation,
 )
 from atlas.modeles.entities.vmObservations import VmObservations
 from atlas.modeles.entities.vmTaxons import VmTaxonArea
 from atlas.env import db
+
+log = logging.getLogger(__name__)
 
 
 def getAllAreas(session):
@@ -103,6 +108,55 @@ def getAreaFromIdArea(id_area):
     ]
     area_dict["areasParent"] = areas_parent_serialized
     return area_dict
+
+
+def _is_safe_link(url):
+    return isinstance(url, str) and url.strip().lower().startswith(("http://", "https://", "/"))
+
+
+def _resolve_image_url(url):
+    """URL absolue (http/https ou //), chemin absolu (/...), ou nom de fichier
+    placé dans atlas/static/custom/images/."""
+    url = url.strip()
+    if url.lower().startswith(("http://", "https://", "//", "/")):
+        return url
+    return url_for("static", filename="custom/images/" + url.lstrip("./"))
+
+
+def getAreaPresentation(id_area):
+    """Image principale et liens du bloc de présentation d'une fiche zonage.
+
+    Retourne {"image": {...} | None, "links": [{"label", "url"}]} ou None si la zone
+    n'a rien de renseigné (ou si la VM atlas.vm_area_presentation n'existe pas encore).
+    """
+    try:
+        row = db.session.get(VmAreaPresentation, id_area)
+    except ProgrammingError:
+        # VM absente : la base n'a pas encore été mise à jour (19.vm_area_presentation.sql)
+        db.session.rollback()
+        log.warning("atlas.vm_area_presentation introuvable : bloc de présentation ignoré")
+        return None
+    if row is None:
+        return None
+
+    image = None
+    if row.image_url:
+        image = {
+            "url": _resolve_image_url(row.image_url),
+            "alt": row.image_alt or "",
+            "credit": row.image_credit,
+        }
+
+    links = []
+    for link in row.links or []:
+        if not isinstance(link, dict) or not _is_safe_link(link.get("url")):
+            continue
+        url = link["url"].strip()
+        links.append({"label": (link.get("label") or url).strip(), "url": url})
+
+    if image is None and not links:
+        return None
+    return {"image": image, "links": links}
 
 
 def getAreasByTaxon(cd_ref):
