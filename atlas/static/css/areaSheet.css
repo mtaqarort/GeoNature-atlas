@@ -72,25 +72,43 @@ img.statut_icon {
 
 }
 
-/* Bloc de présentation de la zone : image principale, description, liens */
-.area_presentation .area_presentation_body {
+/* Bloc de présentation de la zone (HTML saisi dans ref_geo.l_areas.description).
+   Classes à utiliser dans le HTML : voir docs/presentation_zonages.rst */
+.area_presentation {
+    overflow-wrap: anywhere;
+}
+.area_presentation img {
+    max-width: 100%;
+    height: auto;
+}
+.area_presentation_body {
     display: flex;
     flex-wrap: wrap;
     gap: 1.5rem;
     width: 100%;
 }
-.area_presentation .area_presentation_image {
+.area_presentation_image {
     flex: 0 1 380px;
     margin: 0;
 }
-.area_presentation .area_presentation_image img {
+.area_presentation_image img {
     width: 100%;
     max-height: 300px;
     object-fit: cover;
+    border-radius: 0.375rem;
 }
-.area_presentation .area_presentation_text {
+.area_presentation_image figcaption {
+    font-size: 0.85em;
+    color: #6c757d;
+}
+.area_presentation_text {
     flex: 1 1 320px;
     min-width: 0;
+}
+.area_presentation_links {
+    list-style: none;
+    padding-left: 0;
+    margin: 1rem 0 0;
 }
 .specie_list_map_block {
     min-height: 50vh;

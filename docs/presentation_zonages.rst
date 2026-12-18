@@ -2,94 +2,69 @@
 Bloc de présentation des fiches zonage (/area)
 ==============================================
 
-Chaque fiche zonage (``/area/<id_area>``) peut afficher un bloc « Présentation générale »
-composé de :
+Chaque fiche zonage (``/area/<id_area>``) affiche un bloc « Présentation générale »
+si ``AFFICHAGE_TAB_AREA_GENERAL_PRESENTATION = True`` (valeur par défaut) et que la
+colonne ``description`` de la zone est renseignée.
 
-- une **image principale** (avec texte alternatif et crédit),
-- une **description** (HTML),
-- une liste de **liens** (site web officiel, documents...).
+Tout le contenu (texte, image principale, liens vers le site web, documents...) est
+saisi en **HTML** dans ``ref_geo.l_areas.description`` (base GeoNature), exposée à
+l'atlas par ``atlas.vm_l_areas``. Aucune autre table ni vue n'est nécessaire.
 
-Le bloc s'affiche si ``AFFICHAGE_TAB_AREA_GENERAL_PRESENTATION = True`` (valeur par défaut)
-et qu'au moins une de ces informations est renseignée.
+Modèle HTML conseillé
+=====================
 
-Où stocker les informations
-===========================
+Les classes ``area_presentation_*`` sont mises en forme par
+``atlas/static/css/areaSheet.css`` : image à gauche, texte et liens à droite,
+empilés sur mobile.
 
-Tout se renseigne dans la table ``ref_geo.l_areas`` de **GeoNature** (base mère) :
+.. code-block:: html
 
-- ``description`` (texte) : la description de la zone. Le HTML est accepté
-  (paragraphes, gras, listes...). Elle est déjà exposée par ``atlas.vm_l_areas``.
-- ``additional_data`` (jsonb) : l'image et les liens, sous une clé ``atlas``
-  (pour ne pas entrer en conflit avec d'autres usages de cette colonne) :
+    <div class="area_presentation_body">
+      <figure class="area_presentation_image">
+        <img src="https://exemple.org/photo.jpg" alt="Vue du marais au printemps">
+        <figcaption>© Jean Dupont</figcaption>
+      </figure>
+      <div class="area_presentation_text">
+        <p>Le marais de ... est un site remarquable pour ...</p>
+        <ul class="area_presentation_links">
+          <li><a href="https://exemple.org" target="_blank" rel="noopener">Site officiel</a></li>
+          <li><a href="https://exemple.org/plan.pdf" target="_blank" rel="noopener">Plan de gestion (PDF)</a></li>
+        </ul>
+      </div>
+    </div>
 
-.. code-block:: json
+Une image hébergée sur le serveur de l'atlas peut être placée dans
+``atlas/static/custom/images/`` et appelée avec ``src="/static/custom/images/marais.jpg"``.
 
-    {
-      "atlas": {
-        "image": {
-          "url": "https://exemple.org/photo.jpg",
-          "alt": "Vue du marais au printemps",
-          "credit": "© Jean Dupont"
-        },
-        "links": [
-          {"label": "Site officiel", "url": "https://exemple.org"},
-          {"label": "Plan de gestion (PDF)", "url": "https://exemple.org/plan.pdf"}
-        ]
-      }
-    }
+Toute autre balise HTML reste utilisable : les images sont redimensionnées pour ne
+pas dépasser la largeur du bloc.
 
-``image.url`` peut être :
+.. warning::
 
-- une URL absolue (``https://...``) ;
-- un simple nom de fichier (``marais.jpg``) : le fichier est alors cherché dans
-  ``atlas/static/custom/images/``.
+    Le HTML est affiché tel quel (filtre ``safe``). Seules des personnes de
+    confiance doivent pouvoir modifier ``ref_geo.l_areas.description``.
 
-Seuls les liens en ``http://``, ``https://`` ou commençant par ``/`` sont affichés.
+Mise à jour du contenu
+======================
 
-Exemple de requête (à exécuter dans la base GeoNature) :
+Exemple de requête (base GeoNature) :
 
 .. code-block:: sql
 
     UPDATE ref_geo.l_areas
-    SET description = '<p>Le marais de ... est un site remarquable pour ...</p>',
-        additional_data = COALESCE(additional_data, '{}'::jsonb) || jsonb_build_object('atlas', '{
-            "image": {"url": "marais.jpg", "alt": "Vue du marais", "credit": "© Jean Dupont"},
-            "links": [{"label": "Site officiel", "url": "https://exemple.org"}]
-        }'::jsonb)
+    SET description = '<div class="area_presentation_body">...</div>'
     WHERE id_area = 123;
 
-Vue matérialisée
-================
-
-La description et ``additional_data`` sont exposées à l'application par
-``atlas.vm_l_areas`` (``data/atlas/02.ref_geo.sql``). Après une modification
-dans GeoNature, rafraîchir cette vue :
+Puis, dans la base de l'atlas :
 
 .. code-block:: sql
 
     REFRESH MATERIALIZED VIEW CONCURRENTLY atlas.vm_l_areas;
 
-Mise à jour d'un atlas déjà installé
-====================================
-
-La colonne ``additional_data`` a été ajoutée à ``atlas.vm_l_areas``. Une vue
-matérialisée ne pouvant pas recevoir de nouvelle colonne, il faut la recréer.
-Comme ``atlas.vm_observations`` et les vues de statistiques des zonages en
-dépendent, le plus simple est de relancer l'installation de la base de l'atlas
-(le schéma ``atlas`` est supprimé puis recréé à partir de GeoNature) :
-
-.. code-block:: bash
-
-    cd /home/<user>/GeoNature-atlas
-    ./install/install_db.sh
-
-Puis redémarrer l'application (``sudo systemctl restart geonature-atlas``).
-
-Tant que ``atlas.vm_l_areas`` n'a pas été recréée, la fiche zonage renvoie une
-erreur : faire la mise à jour de la base en même temps que celle du code.
-
 Personnaliser l'affichage
 =========================
 
 Le gabarit est ``atlas/templates/areaSheet/descArea.html`` et le style
-``atlas/static/css/areaSheet.css`` (classes ``area_presentation*``).
+``atlas/static/css/areaSheet.css`` (classes ``area_presentation*``). Après une
+mise à jour du code, redémarrer l'application
+(``sudo systemctl restart geonature-atlas``).
