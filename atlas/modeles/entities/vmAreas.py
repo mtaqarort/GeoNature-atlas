@@ -1,6 +1,7 @@
 # coding: utf-8
 from geoalchemy2.types import Geometry
 from sqlalchemy import String, Text, ForeignKey
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.orm import relationship
 from atlas.env import db
@@ -29,6 +30,7 @@ class VmAreas(db.Model):
     the_geom: Mapped[object] = mapped_column(Geometry("MULTIPOLYGON", 4326), index=True)
     area_geojson: Mapped[str] = mapped_column(Text)
     description: Mapped[str] = mapped_column(Text)
+    additional_data: Mapped[dict] = mapped_column(JSONB, nullable=True)
     type: Mapped["VmBibAreasTypes"] = relationship("VmBibAreasTypes", back_populates="areas")
 
 

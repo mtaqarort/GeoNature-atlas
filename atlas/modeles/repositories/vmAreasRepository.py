@@ -6,7 +6,7 @@ from sqlalchemy import distinct, select
 from sqlalchemy.sql.expression import func, and_
 from sqlalchemy.dialects.postgresql import array
 
-from flask import current_app
+from flask import current_app, url_for
 from werkzeug.exceptions import NotFound
 from atlas.modeles.entities.vmAreas import (
     VmAreas,
@@ -52,6 +52,7 @@ def getAreaFromIdArea(id_area):
             VmAreas.id_area,
             VmAreas.area_code,
             VmAreas.description,
+            VmAreas.additional_data,
             VmAreas.area_geojson,
             VmBibAreasTypes.type_name,
         )
@@ -69,6 +70,7 @@ def getAreaFromIdArea(id_area):
         "areaGeoJson": ast.literal_eval(area.area_geojson),
         "typeName": area.type_name,
         "description": area.description,
+        "presentation": getAreaPresentation(area.additional_data),
         "areasParent": [],
     }
 
@@ -103,6 +105,58 @@ def getAreaFromIdArea(id_area):
     ]
     area_dict["areasParent"] = areas_parent_serialized
     return area_dict
+
+
+def _is_safe_link(url):
+    return isinstance(url, str) and url.strip().lower().startswith(("http://", "https://", "/"))
+
+
+def _resolve_image_url(url):
+    """URL absolue (http/https ou //), chemin absolu (/...), ou nom de fichier
+    placé dans atlas/static/custom/images/."""
+    url = url.strip()
+    if url.lower().startswith(("http://", "https://", "//", "/")):
+        return url
+    return url_for("static", filename="custom/images/" + url.lstrip("./"))
+
+
+def getAreaPresentation(additional_data):
+    """Image principale et liens du bloc de présentation d'une fiche zonage,
+    lus dans additional_data -> 'atlas' (colonne de atlas.vm_l_areas).
+
+    Retourne {"image": {"url", "alt", "credit"} | None, "links": [{"label", "url"}]},
+    ou None si rien n'est renseigné.
+    """
+    if not isinstance(additional_data, dict):
+        return None
+    data = additional_data.get("atlas")
+    if not isinstance(data, dict):
+        return None
+
+    image = None
+    raw_image = data.get("image")
+    if isinstance(raw_image, dict):
+        url = raw_image.get("url")
+        if isinstance(url, str) and url.strip():
+            image = {
+                "url": _resolve_image_url(url),
+                "alt": raw_image.get("alt") or "",
+                "credit": raw_image.get("credit") or None,
+            }
+
+    links = []
+    raw_links = data.get("links")
+    for link in raw_links if isinstance(raw_links, list) else []:
+        if not isinstance(link, dict) or not _is_safe_link(link.get("url")):
+            continue
+        url = link["url"].strip()
+        label = link.get("label")
+        label = label.strip() if isinstance(label, str) and label.strip() else url
+        links.append({"label": label, "url": url})
+
+    if image is None and not links:
+        return None
+    return {"image": image, "links": links}
 
 
 def getAreasByTaxon(cd_ref):

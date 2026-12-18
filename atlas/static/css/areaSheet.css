@@ -71,6 +71,27 @@ img.statut_icon {
     padding: 1rem;
 
 }
+
+/* Bloc de présentation de la zone : image principale, description, liens */
+.area_presentation .area_presentation_body {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    width: 100%;
+}
+.area_presentation .area_presentation_image {
+    flex: 0 1 380px;
+    margin: 0;
+}
+.area_presentation .area_presentation_image img {
+    width: 100%;
+    max-height: 300px;
+    object-fit: cover;
+}
+.area_presentation .area_presentation_text {
+    flex: 1 1 320px;
+    min-width: 0;
+}
 .specie_list_map_block {
     min-height: 50vh;
 }

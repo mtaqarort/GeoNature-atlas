@@ -41,7 +41,11 @@ CREATE MATERIALIZED VIEW atlas.vm_l_areas AS
         a.geom AS geom_local,
         a.geom_4326 AS the_geom,
         st_asgeojson(a.geom_4326) AS area_geojson,
-        a."description"
+        a."description",
+        -- Données complémentaires de la zone (jsonb). La clé "atlas" alimente le bloc
+        -- de présentation des fiches zonage : image principale et liens
+        -- (voir docs/presentation_zonages.rst)
+        a.additional_data
     FROM ref_geo.l_areas AS a
         JOIN atlas.vm_bib_areas_types AS bat ON a.id_type = bat.id_type
     WHERE "enable" = TRUE
